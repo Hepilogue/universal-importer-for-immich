@@ -487,7 +487,7 @@ dialog.wide { width: min(860px, 94vw); }
 </footer>
 
 <dialog id="dlg"><div class="b"><h3 id="dlgT"></h3><p id="dlgM"></p><input type="text" id="dlgIn" hidden spellcheck="false"></div><div class="f"><button class="accent" id="dlgOk"></button><button id="dlgNo"></button></div></dialog>
-<dialog id="errDlg" class="wide"><div class="b"><h3 id="errT"></h3><p id="errIntro"></p><div id="errBody"></div></div><div class="f"><button id="errCopy" data-t="Copier la liste">Copier la liste</button><button id="errLog" data-t="Ouvrir le journal">Ouvrir le journal</button><button class="accent" id="errClose" data-t="Fermer">Fermer</button></div></dialog>
+<dialog id="errDlg" class="wide"><div class="b"><h3 id="errT"></h3><p id="errIntro"></p><div id="errBody"></div></div><div class="f"><button id="errCopy" data-t="Copier la liste">Copier la liste</button><button id="errLog" data-t="Ouvrir le journal">Ouvrir le journal</button><button id="errRetry" data-t="Réessayer">Réessayer</button><button class="accent" id="errClose" data-t="Fermer">Fermer</button></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -571,6 +571,7 @@ const TIPS = {
   "Déjà dans Immich": "Fichiers déjà présents sur le serveur : ils sont sautés, jamais envoyés deux fois. Le nombre est connu à la fin de l'envoi.",
   "Erreurs": "Fichiers qui n'ont pas pu être envoyés. Clique pour voir la liste, avec la raison de chaque erreur. Relancer l'envoi réessaie seulement ceux-là.",
   "Ouvrir le journal": "Ouvre le journal détaillé de l'envoi en cours ou du dernier.",
+  "Réessayer": "Relance l'envoi tout de suite : seuls les fichiers qui manquent encore dans Immich sont envoyés.",
   "Dossier des journaux": "Ouvre le dossier où chaque envoi laisse son journal détaillé.",
   "Copier la commande": "Copie la commande immich-go équivalente, sans ta clé API, pour la lancer toi-même ou la joindre quand tu demandes de l'aide.",
 };
@@ -761,7 +762,7 @@ function progressText(d) {
   return tf("Envoi en cours : %d envoyés", d.uploaded);
 }
 
-const fmtSize = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + " Go" : n >= 1e6 ? Math.round(n / 1e6) + " Mo" : n >= 1e3 ? Math.round(n / 1e3) + " ko" : n + " o";
+const fmtSize = (n) => { const u = LANG === "en" ? ["GB", "MB", "kB", "B"] : ["Go", "Mo", "ko", "o"]; return n >= 1e9 ? (n / 1e9).toFixed(1) + " " + u[0] : n >= 1e6 ? Math.round(n / 1e6) + " " + u[1] : n >= 1e3 ? Math.round(n / 1e3) + " " + u[2] : n + " " + u[3]; };
 let ERR_INTRO = "", ERR_LIST = null;
 async function openErrors() {
   const list = await window.appErrors();
@@ -1016,6 +1017,7 @@ function wire() {
   $("#showErrors").onclick = openErrors;
   $("#errClose").onclick = () => $("#errDlg").close();
   $("#errLog").onclick = () => window.appOpenLog();
+  $("#errRetry").onclick = () => { $("#errDlg").close(); if (!$("#start").disabled) $("#start").click(); };
   $("#errCopy").onclick = copyErrors;
   $("#logsDir").onclick = () => window.appOpenLogsDir();
   $("#copyCmd").onclick = async () => {

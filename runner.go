@@ -311,20 +311,15 @@ func startRun(exe string, args []string, env []string, cb RunCallbacks) (*Run, e
 		sc.Buffer(make([]byte, 64*1024), 1024*1024)
 		sc.Split(splitCRLF)
 		last := ""
-		inReport, inUsage := false, false
+		inReport := false
+		var usage usageFilter
 		for sc.Scan() {
 			line := strings.TrimRight(sc.Text(), " \t.")
 			// When a command fails, immich-go prints its whole help after
-			// the error: of no use here, and it buries the report.
-			if strings.TrimSpace(line) == "Usage:" && !inReport {
-				inUsage = true
+			// the error, after the report too: of no use here.
+			if usage.skip(line) {
+				inReport = false
 				continue
-			}
-			if inUsage {
-				if isUsageLine(line) {
-					continue
-				}
-				inUsage = false
 			}
 			if strings.HasPrefix(strings.TrimSpace(line), "Event Report:") {
 				inReport = true

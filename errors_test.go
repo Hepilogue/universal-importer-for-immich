@@ -29,7 +29,7 @@ func TestReadLogErrors(t *testing.T) {
 	if err := os.WriteFile(lf, []byte(log), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	l := readLogErrors(lf)
+	l := readLogErrors(lf, nil)
 	if l.Total != 5 {
 		t.Fatalf("total %d, want 5: %+v", l.Total, l)
 	}
@@ -60,7 +60,7 @@ func TestReadLogErrors(t *testing.T) {
 	if w, _ := explainError("server error", "io: read/write on closed pipe", 150_000_000); !strings.Contains(w, "100 Mo") {
 		t.Errorf("big file: %q", w)
 	}
-	if readLogErrors(filepath.Join(dir, "none.log")).Total != 0 {
+	if readLogErrors(filepath.Join(dir, "none.log"), nil).Total != 0 {
 		t.Error("missing log")
 	}
 }
@@ -79,5 +79,76 @@ func TestUsageFilter(t *testing.T) {
 		if isUsageLine(l) {
 			t.Errorf("dropped: %q", l)
 		}
+	}
+}
+
+// immich-go names a file of a folder by the folder's last element only.
+func TestResolvePath(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "43cab8c82036")
+	if err := os.MkdirAll(filepath.Join(root, "messenger-2021"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	img := filepath.Join(root, "messenger-2021", "a.jpg")
+	if err := os.WriteFile(img, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(dir, "elsewhere", "43cab8c82036") // same name, no such file
+	roots := []string{other, root + string(os.PathSeparator)}
+	for in, want := range map[string]string{
+		"43cab8c82036:messenger-2021/a.jpg":    img,
+		"43CAB8C82036:messenger-2021/a.jpg":    img,
+		"43cab8c82036:messenger-2021/gone.jpg": filepath.Join(other, "messenger-2021", "gone.jpg"),
+		"unknown:a.jpg":                        "unknown:a.jpg",
+		`C:\x\takeout-001.zip:Takeout/a.jpg`:   `C:\x\takeout-001.zip:Takeout/a.jpg`,
+		`C:\x\IMG_1.jpg`:                       `C:\x\IMG_1.jpg`,
+		"/home/x/IMG_1.jpg":                    "/home/x/IMG_1.jpg",
+		"no-prefix.jpg":                        "no-prefix.jpg",
+	} {
+		if got := resolvePath(in, roots); got != want {
+			t.Errorf("resolvePath(%q) = %q, want %q", in, got, want)
+		}
+	}
+	// through the log: the dialog gets the real path and the size
+	esc := func(s string) string { return strings.ReplaceAll(s, `\`, `\\`) }
+	lf := filepath.Join(dir, "x.log")
+	line := `{"level":"ERROR","msg":"server error","file":"43cab8c82036:messenger-2021/a.jpg","error":"Post \"https://p.example.com/api/assets\": EOF"}`
+	if err := os.WriteFile(lf, []byte(line+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l := readLogErrors(lf, []string{root})
+	if l.Total != 1 || l.Groups[0].Files[0].Path != img || l.Groups[0].Files[0].Size != 1 {
+		t.Fatalf("got %+v, want %s", l, esc(img))
+	}
+}
+
+// The help text immich-go prints when it ends with an error comes after the
+// report too: it must go, the report and what follows it must stay.
+func TestUsageFilterAfterReport(t *testing.T) {
+	in := []string{
+		"Event Report:",
+		"  uploaded          : 19243",
+		"Error: 20 errors",
+		"Usage:",
+		"  immich-go upload from-folder [flags]",
+		"",
+		"Flags:",
+		"      --date-from-name   Use the date from the filename",
+		"Global Flags:",
+		"  -l, --log-level string   Log level",
+		"",
+		`Use "immich-go [command] --help" for more information about a command`,
+		"— Done, with errors",
+	}
+	var f usageFilter
+	var kept []string
+	for _, l := range in {
+		if !f.skip(l) {
+			kept = append(kept, l)
+		}
+	}
+	want := []string{"Event Report:", "  uploaded          : 19243", "Error: 20 errors", "— Done, with errors"}
+	if strings.Join(kept, "|") != strings.Join(want, "|") {
+		t.Fatalf("kept %q", kept)
 	}
 }

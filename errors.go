@@ -35,7 +35,7 @@ type errorList struct {
 // maxErrorFiles bounds what is sent to the page; the count stays exact.
 const maxErrorFiles = 2000
 
-func readLogErrors(logFile string) errorList {
+func readLogErrors(logFile string, roots []string) errorList {
 	var out errorList
 	f, err := os.Open(logFile)
 	if err != nil {
@@ -66,6 +66,7 @@ func readLogErrors(logFile string) errorList {
 			continue
 		}
 		seen[file] = true
+		file = resolvePath(file, roots)
 		event, _ := e["msg"].(string)
 		raw, _ := e["error"].(string)
 		size := localSize(file, sizeOf)
@@ -92,6 +93,41 @@ func readLogErrors(logFile string) errorList {
 	})
 	return out
 }
+
+// resolvePath turns immich-go's name of a file into a path on this computer.
+// A folder given to immich-go is named by its last element only
+// ("43cab8c82036:messenger-2021/a.jpg"): it is matched with roots, the
+// paths of the upload. A .zip keeps its full path, and so does the result.
+func resolvePath(file string, roots []string) string {
+	if strings.Contains(strings.ToLower(file), ".zip:") || absPathRe.MatchString(file) {
+		return file
+	}
+	i := strings.Index(file, ":")
+	if i <= 0 {
+		return file
+	}
+	prefix, rel := file[:i], file[i+1:]
+	first := ""
+	for _, root := range roots {
+		r := strings.TrimRight(root, `\/`)
+		if !strings.EqualFold(r[strings.LastIndexAny(r, `\/`)+1:], prefix) {
+			continue
+		}
+		p := filepath.Join(r, filepath.FromSlash(rel))
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+		if first == "" {
+			first = p
+		}
+	}
+	if first != "" {
+		return first
+	}
+	return file
+}
+
+var absPathRe = regexp.MustCompile(`^([A-Za-z]:[\\/]|[\\/])`)
 
 // diskPath is the file on this computer that holds path: the .zip for a
 // file inside one.
@@ -206,6 +242,22 @@ func explainError(event, raw string, size int64) (why, advice string) {
 			T("Immich ne prend pas ce type de fichier.")
 	}
 	return T("Autre erreur"), T("Le message d'immich-go est affiché sous chaque fichier.")
+}
+
+// usageFilter drops the help text immich-go prints when it ends with an
+// error, from its "Usage:" line to the first line that is not part of it.
+type usageFilter struct{ in bool }
+
+func (f *usageFilter) skip(line string) bool {
+	if strings.TrimSpace(line) == "Usage:" {
+		f.in = true
+		return true
+	}
+	if f.in && isUsageLine(line) {
+		return true
+	}
+	f.in = false
+	return false
 }
 
 // isUsageLine tells the lines of a cobra help text: indented, empty,

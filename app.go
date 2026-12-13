@@ -38,6 +38,7 @@ type app struct {
 	logFile      string
 	prepCancel   context.CancelFunc // set while a Facebook export is being prepared
 	fbDir        string             // staging folder of the current run
+	runPaths     []string           // what immich-go was given, to find its failed files
 	closeAfter   bool
 	allowClose   bool
 
@@ -204,7 +205,7 @@ func (a *app) bind() {
 	b("appOpenLog", func() { openPath(a.logFile) })
 	// the files that failed, from the log of the current or last upload
 	b("appCopyText", func(t string) bool { return setClipboard(t) == nil })
-	b("appErrors", func() errorList { return readLogErrors(a.logFile) })
+	b("appErrors", func() errorList { return readLogErrors(a.logFile, a.runPaths) })
 	// a failed file in Explorer (the .zip, for a file inside one)
 	b("appShowFile", func(p string) bool {
 		p = diskPath(p)
@@ -464,6 +465,7 @@ func (a *app) launch(s *Settings) {
 			"IMMICH_GO_UPLOAD_FROM_IMMICH_FROM_API_KEY="+strings.TrimSpace(s.FromKey))
 	}
 	a.logFile = logFile
+	a.runPaths = append([]string(nil), s.Paths...)
 	a.appendLine("> " + displayCommand(filepath.Base(exe), args))
 	a.appendLine("")
 
