@@ -112,12 +112,18 @@ taille des photos de l'export.
 ## immich-go livré avec l'application
 
 Le `immich-go.exe` livré est la version **0.32.0**, construite depuis son code
-source avec un seul correctif, déjà intégré au projet mais pas encore publié
-([immich-go#1391](https://github.com/simulot/immich-go/pull/1391)). Sans lui,
-un fichier déjà présent sur le serveur peut être compté comme une erreur
-(`io: read/write on closed pipe`) et arrêter tout l'envoi. Le correctif est
-dans `immich-go-patches/`. Dès qu'une version officielle l'inclura, elle sera
-livrée telle quelle.
+source avec deux correctifs, déjà intégrés au projet mais pas encore publiés :
+
+- [immich-go#1391](https://github.com/simulot/immich-go/pull/1391) : un
+  fichier déjà présent sur le serveur pouvait être compté comme une erreur
+  (`io: read/write on closed pipe`) et arrêter tout l'envoi ;
+- [immich-go#1416](https://github.com/simulot/immich-go/pull/1416) : un
+  fichier présent deux fois dans le même envoi faisait refuser par Immich tout
+  un lot de l'album (`400 Bad Request`, `Invalid UUID`) : jusqu'à 50 photos
+  restaient hors de leur album.
+
+Les correctifs sont dans `immich-go-patches/`. Dès qu'une version officielle
+les inclura, elle sera livrée telle quelle.
 
 Pour utiliser un autre immich-go, remplace `immich-go.exe` à côté de
 l'application : l'onglet « Avancé » indique lequel tourne.

@@ -5,7 +5,8 @@
 # immich-go is built here from its v0.32.0 tag, plus the fixes of patches/
 # that upstream has merged but not released yet (immich-go#1391: a file
 # already on the server, recognized by Immich during the upload, counted as
-# an error and stopped the whole upload). When a release includes them, set
+# an error and stopped the whole upload; immich-go#1416: a file found twice
+# in the upload sent an empty ID, and Immich refused the whole album batch). When a release includes them, set
 # IMMICH_GO_VERSION to it: the official exe is then downloaded and checked
 # against the release's checksums.txt.
 #
@@ -34,7 +35,7 @@ if [[ "$(cat bin/immich-go.stamp 2>/dev/null)" != "$stamp" || ! -f bin/immich-go
     git -c advice.detachedHead=false clone -q --depth 1 --branch "$VER" https://github.com/simulot/immich-go "$tmp/src"
     [[ "$(git -C "$tmp/src" rev-parse HEAD)" == "$PATCHED_COMMIT" ]] || { echo "immich-go $VER is not commit $PATCHED_COMMIT" >&2; exit 1; }
     for p in patches/*.patch; do patch -s -p1 -d "$tmp/src" < "$p"; done
-    (cd "$tmp/src" && go test ./immich/ >/dev/null && \
+    (cd "$tmp/src" && go test ./immich/ ./app/upload/ >/dev/null && \
       GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -tags timetzdata \
         -ldflags "-s -w -X github.com/simulot/immich-go/app.Version=${VER#v}-patched -X github.com/simulot/immich-go/app.Commit=$PATCHED_COMMIT" \
         -o "$here/bin/immich-go.exe" .)

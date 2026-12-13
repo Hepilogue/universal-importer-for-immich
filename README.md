@@ -105,13 +105,19 @@ successful upload. Plan for about the size of the export's photos on drive
 
 ## The bundled immich-go
 
-The bundled `immich-go.exe` is version **0.32.0**, built from source with a
-single fix that upstream has merged but not released yet
-([immich-go#1391](https://github.com/simulot/immich-go/pull/1391)). Without
-it, a file already on the server can be counted as an error
-(`io: read/write on closed pipe`) and stop the whole upload. The fix is in
-`immich-go-patches/`. As soon as an official release includes it, that
-release will ship unchanged.
+The bundled `immich-go.exe` is version **0.32.0**, built from source with two
+fixes that upstream has merged but not released yet:
+
+- [immich-go#1391](https://github.com/simulot/immich-go/pull/1391): a file
+  already on the server could be counted as an error
+  (`io: read/write on closed pipe`) and stop the whole upload;
+- [immich-go#1416](https://github.com/simulot/immich-go/pull/1416): a file
+  found twice in the same upload made Immich refuse a whole batch of the
+  album (`400 Bad Request`, `Invalid UUID`): up to 50 photos were left out
+  of their album.
+
+The fixes are in `immich-go-patches/`. As soon as an official release
+includes them, that release will ship unchanged.
 
 To use another immich-go, replace `immich-go.exe` next to the app: the
 "Advanced" tab tells which one runs.
