@@ -7,7 +7,7 @@ Une application Windows pour envoyer ses photos et vidéos vers un serveur
 Facebook et Messenger, Instagram, Picasa, de simples dossiers, ou un autre
 serveur Immich.
 
-![Universal Importer for Immich](docs/screenshot-light.png)
+![Universal Importer for Immich](docs/screenshot-dark-fr.png)
 
 Elle s'appuie sur [immich-go](https://github.com/simulot/immich-go), l'outil
 en ligne de commande de Simulot, qui fait l'essentiel du travail.

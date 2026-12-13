@@ -7,7 +7,7 @@ A Windows app to upload your photos and videos to an
 iCloud, Facebook and Messenger, Instagram, Picasa, plain folders, or another
 Immich server.
 
-![Universal Importer for Immich](docs/screenshot-light.png)
+![Universal Importer for Immich](docs/screenshot-dark.png)
 
 It is built on [immich-go](https://github.com/simulot/immich-go), Simulot's
 command-line tool, which does most of the work. The app gives it a window and
