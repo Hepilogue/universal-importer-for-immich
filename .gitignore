@@ -1,0 +1,6 @@
+# built by build.sh
+/dist/
+/bin/*
+!/bin/immich-go.version
+rsrc_windows_*.syso
+*.exe
